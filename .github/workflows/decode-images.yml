@@ -1,0 +1,32 @@
+name: Decode binary images
+on:
+  push:
+    branches: [main]
+    paths: ['_b64/**']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  decode:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Decode base64 images into binary files
+        run: |
+          set -e
+          cd _b64
+          find . -name '*.b64' | while read f; do
+            out="../${f#./}"; out="${out%.b64}"
+            mkdir -p "$(dirname "$out")"
+            base64 -d "$f" > "$out"
+            echo "decoded $out $(git hash-object "$out")"
+          done
+          cd ..
+          git rm -r -q _b64
+          git rm -q .github/workflows/decode-images.yml || true
+          git rm -q README.md || true
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Restaurar imagens binárias (JPEG) do site"
+          git push
